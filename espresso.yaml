@@ -177,19 +177,26 @@ trigger:
   entity_id: !input coffee_switch
   to: 'off'
   id: manual_shutoff
+  enabled: !input manual_shutoff_detection
 condition:
 - condition: state
   entity_id: !input person_home
   state: home
+# Ignore switch-on events caused by this automation's own switch.turn_on
+# (service calls made by an automation carry a parent context id).
+- condition: or
+  conditions:
+  - condition: not
+    conditions:
+    - condition: trigger
+      id: manual_trigger
+  - condition: template
+    value_template: '{{ trigger.to_state.context.parent_id is none }}'
 action:
 - choose:
   - conditions:
-    - condition: and
-      conditions:
-        - condition: template
-          value_template: '{{ manual_shutoff_detection }}'
-        - condition: trigger
-          id: manual_shutoff
+    - condition: trigger
+      id: manual_shutoff
     sequence:
       - stop: "Coffee machine manually turned off. Stopping automation."
 - choose:
