@@ -82,14 +82,15 @@ blueprint:
       default: 10
       selector:
         number:
-          min: 0.0
+          # 0 can never be "below", which would make every wait time out.
+          min: 1.0
           max: 1000.0
           unit_of_measurement: W
           step: 1.0
           mode: slider
     wattage_duration:
       name: Wattage Duration
-      description: 'For wattage-based mode: Set how long (in minutes) the power draw must stay below the threshold before the machine counts as warmed up. This covers the moment the heating element switches off and the machine settles. ⏳'
+      description: 'For wattage-based mode: Set how long (in minutes) the power draw must stay *continuously* below the threshold before the machine counts as warmed up. Any reading above the threshold restarts this window, so keep it shorter than the pause between heating pulses of your machine. ⏳'
       default: 5
       selector:
         number:
@@ -239,32 +240,57 @@ action:
     - condition: template
       value_template: '{{ is_wattage_based }}'
     sequence:
-    # Wattage warm-up detection without helper entities.
+    # Wattage warm-up detection without helper entities, in three steps:
     #
-    # The machine counts as warmed up once the power draw has stayed below
-    # wattage_threshold for wattage_duration (the heating element has switched
-    # off and the machine has settled). Two paths are needed because a
-    # numeric_state trigger only fires on a state change, so a machine that is
-    # already below the threshold when the run starts would never trigger.
+    # 1. Wait for the machine to actually start heating. This automation calls
+    #    switch.turn_on itself, and a power plug still reports its idle 0 W at
+    #    that instant, so a single reading taken here proves nothing.
+    # 2. Wait for the draw to stay below wattage_threshold for
+    #    wattage_duration (the heating element has switched off and the
+    #    machine has settled).
+    # 3. If the sensor never produced a usable value, say so and switch the
+    #    machine off instead of announcing coffee that was never detected.
+    - wait_for_trigger:
+      - platform: numeric_state
+        entity_id: !input wattage_sensor
+        above: !input wattage_threshold
+      timeout: 00:05:00
+      continue_on_timeout: true
     - choose:
+      # Heating started, so wait for it to end.
       - conditions:
-        - condition: numeric_state
-          entity_id: !input wattage_sensor
-          below: !input wattage_threshold
+        - condition: template
+          value_template: '{{ wait.trigger is not none }}'
         sequence:
-        - delay:
-            minutes: !input wattage_duration
+        - wait_for_trigger:
+          - platform: numeric_state
+            entity_id: !input wattage_sensor
+            below: !input wattage_threshold
+            for:
+              minutes: !input wattage_duration
+          # Longer than the largest possible wattage_duration (30 minutes) so
+          # the hold can always complete, while still bounding the wait.
+          timeout: 00:45:00
+          continue_on_timeout: true
+      # Nothing ever arrived: the sensor is unavailable or unknown. Report it
+      # rather than sending the "ready" message from the timeout path.
+      - conditions:
+        - condition: template
+          value_template: '{{ states(wattage_sensor) in [''unavailable'', ''unknown''] }}'
+        sequence:
+        - device_id: !input notification_device
+          domain: mobile_app
+          type: notify
+          message: ⚠️ Could not read the coffee machine power sensor, so the machine was switched off.
+        - service: switch.turn_off
+          target:
+            entity_id: !input coffee_switch
+        - stop: Power sensor never reported a value
+      # No heating seen but the sensor reads fine: the machine was already hot
+      # or is not heating at all. Keep the plain warm-up wait.
       default:
-      # Timeout guarantees the run cannot hang if the sensor never reports a
-      # usable value (unavailable/unknown), it just continues after 30 minutes.
-      - wait_for_trigger:
-        - platform: numeric_state
-          entity_id: !input wattage_sensor
-          below: !input wattage_threshold
-          for:
-            minutes: !input wattage_duration
-        timeout: 00:30:00
-        continue_on_timeout: true
+      - delay:
+          minutes: !input wattage_duration
   default:
   - delay: !input warmup_delay
 - device_id: !input notification_device
