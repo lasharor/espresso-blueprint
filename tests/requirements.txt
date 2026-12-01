@@ -1,0 +1,10 @@
+# Home Assistant 2026.10.4 and its test tools (needs Python 3.14).
+pytest-homeassistant-custom-component==0.13.375
+# What the mobile_app integration imports, at the versions that release asks for.
+gazetteer-matcher==1.1.0
+ha-ffmpeg==3.2.2
+hassil==3.12.1
+mutagen==1.48.1
+pymicro-vad==1.0.1
+pyspeex-noise==1.0.2
+PyTurboJPEG==1.8.3
