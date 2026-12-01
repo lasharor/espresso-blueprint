@@ -89,7 +89,7 @@ blueprint:
           mode: slider
     wattage_duration:
       name: Wattage Duration
-      description: 'For wattage-based mode: Set how long (in minutes) to continue monitoring after the machine is detected as warmed up. This ensures the machine stays ready. ⏳'
+      description: 'For wattage-based mode: Set how long (in minutes) the power draw must stay below the threshold before the machine counts as warmed up. This covers the moment the heating element switches off and the machine settles. ⏳'
       default: 5
       selector:
         number:
@@ -98,22 +98,6 @@ blueprint:
           unit_of_measurement: minutes
           mode: slider
           step: 1.0
-    wattage_sum_helper:
-      name: Wattage Sum Helper
-      description: Select an input_number helper to store the sum of wattage readings. This is used for calculating the average power consumption. Minimum should be 0, maximum 20000 ⚡
-      selector:
-        entity:
-          domain:
-          - input_number
-          multiple: false
-    wattage_count_helper:
-      name: Wattage Count Helper
-      description: "Select an input_number helper to store the count of wattage readings. This is used alongside the sum helper for average calculations. Minumum should be 0, maximum 7 📈"
-      selector:
-        entity:
-          domain:
-          - input_number
-          multiple: false
     first_message:
       name: First Notification Message
       description: "Customize the message sent when the coffee machine is warmed up and ready to use. 📩"
@@ -155,8 +139,6 @@ variables:
   wattage_sensor: !input wattage_sensor
   wattage_threshold: !input wattage_threshold
   wattage_duration: !input wattage_duration
-  wattage_sum_helper: !input wattage_sum_helper
-  wattage_count_helper: !input wattage_count_helper
   first_message: !input first_message
   second_delay: !input second_delay
   second_message: !input second_message
@@ -257,44 +239,32 @@ action:
     - condition: template
       value_template: '{{ is_wattage_based }}'
     sequence:
-    - service: input_number.set_value
-      data:
-        entity_id: !input wattage_sum_helper
-        value: 0
-    - service: input_number.set_value
-      data:
-        entity_id: !input wattage_count_helper
-        value: 0
-    - repeat:
-        until:
-        - condition: template
-          value_template: '{% set count = states(wattage_count_helper) | float(0) %} {% set sum = states(wattage_sum_helper) | float(0) %} {% set avg = (sum / count) if count > 0 else 1000 %} {{ avg < wattage_threshold and count == 6 }}'
+    # Wattage warm-up detection without helper entities.
+    #
+    # The machine counts as warmed up once the power draw has stayed below
+    # wattage_threshold for wattage_duration (the heating element has switched
+    # off and the machine has settled). Two paths are needed because a
+    # numeric_state trigger only fires on a state change, so a machine that is
+    # already below the threshold when the run starts would never trigger.
+    - choose:
+      - conditions:
+        - condition: numeric_state
+          entity_id: !input wattage_sensor
+          below: !input wattage_threshold
         sequence:
         - delay:
-            seconds: 10
-        - service: input_number.set_value
-          data:
-            entity_id: !input wattage_sum_helper
-            value: '{{ (states(wattage_sum_helper) | float(0)) + (states(wattage_sensor) | float(0)) }}'
-        - service: input_number.set_value
-          data:
-            entity_id: !input wattage_count_helper
-            value: '{{ (states(wattage_count_helper) | float(0)) + 1 }}'
-        - choose:
-          - conditions:
-            - condition: template
-              value_template: '{{ states(wattage_count_helper) | float == 7 }}'
-            sequence:
-            - service: input_number.set_value
-              data:
-                entity_id: !input wattage_sum_helper
-                value: 0
-            - service: input_number.set_value
-              data:
-                entity_id: !input wattage_count_helper
-                value: 0
-    - delay:
-        minutes: '{{ wattage_duration }}'
+            minutes: !input wattage_duration
+      default:
+      # Timeout guarantees the run cannot hang if the sensor never reports a
+      # usable value (unavailable/unknown), it just continues after 30 minutes.
+      - wait_for_trigger:
+        - platform: numeric_state
+          entity_id: !input wattage_sensor
+          below: !input wattage_threshold
+          for:
+            minutes: !input wattage_duration
+        timeout: 00:30:00
+        continue_on_timeout: true
   default:
   - delay: !input warmup_delay
 - device_id: !input notification_device
