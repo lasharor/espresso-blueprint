@@ -1,0 +1,107 @@
+name: Validate blueprint
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate espresso.yaml
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validators
+        run: python -m pip install --disable-pip-version-check pyyaml yamllint
+
+      # yamllint cannot parse Home Assistant's !input tag, so lint a copy where
+      # "!input name" has been turned into a plain string. Anything structural
+      # (unparsable YAML, duplicate keys, broken block structure) still fails.
+      - name: Lint espresso.yaml
+        run: |
+          sed -E 's/!input ([A-Za-z0-9_]+)/"__input_\1__"/g' espresso.yaml > "$RUNNER_TEMP/espresso.lint.yaml"
+          yamllint --strict \
+            --config-data '{extends: default, rules: {indentation: disable, line-length: disable, document-start: disable, truthy: disable, trailing-spaces: disable, comments-indentation: disable, comments: disable}}' \
+            "$RUNNER_TEMP/espresso.lint.yaml"
+
+      - name: Check that every !input is declared
+        run: |
+          python - <<'PY'
+          import sys
+
+          import yaml
+
+          PATH = "espresso.yaml"
+
+
+          class Loader(yaml.SafeLoader):
+              """SafeLoader that understands !input and rejects other tags."""
+
+
+          seen = []
+
+
+          def _input_tag(loader, node):
+              name = loader.construct_scalar(node)
+              seen.append((name, node.start_mark.line + 1))
+              return {"__input__": name}
+
+
+          def _unknown_tag(loader, suffix, node):
+              raise yaml.constructor.ConstructorError(
+                  None,
+                  None,
+                  f"unsupported YAML tag !{suffix}",
+                  node.start_mark,
+              )
+
+
+          Loader.add_constructor("!input", _input_tag)
+          Loader.add_multi_constructor("!", _unknown_tag)
+
+          try:
+              with open(PATH, encoding="utf-8") as handle:
+                  doc = yaml.load(handle, Loader=Loader)
+          except OSError as err:
+              sys.exit(f"cannot read {PATH}: {err}")
+          except yaml.YAMLError as err:
+              sys.exit(f"{PATH} is not valid YAML:\n{err}")
+
+          if not isinstance(doc, dict) or "blueprint" not in doc:
+              sys.exit(f"{PATH} has no 'blueprint' section")
+
+          declared = (doc["blueprint"] or {}).get("input") or {}
+          if not declared:
+              sys.exit(f"{PATH} declares no blueprint.input entries")
+
+          used = {}
+          for name, line in seen:
+              used.setdefault(name, []).append(line)
+
+          failed = False
+          for name, lines in sorted(used.items()):
+              if name not in declared:
+                  failed = True
+                  print(
+                      f"::error file={PATH},line={lines[0]}::"
+                      f"!input {name} is not declared in blueprint.input"
+                  )
+                  print(f"line {lines[0]}: !input {name} is not declared in blueprint.input")
+
+          for name in sorted(set(declared) - set(used)):
+              print(f"::warning file={PATH}::input '{name}' is declared but never used")
+
+          if failed:
+              sys.exit(1)
+
+          print(f"{PATH}: {len(declared)} inputs declared, all {len(used)} referenced inputs resolve")
+          PY
