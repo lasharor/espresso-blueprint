@@ -1,0 +1,47 @@
+name: Bug report
+description: The blueprint does something other than what the README says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Do not include names, addresses, locations, device or entity names that identify you, tokens or webhook addresses. Replace them, for example with `person.someone`.
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      description: Shown under Settings > About.
+      placeholder: "2026.11.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: warmup_mode
+    attributes:
+      label: Warmup mode
+      options:
+        - Time-based
+        - Wattage-based
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options you set
+      description: Which options differ from their defaults, such as manual trigger, manual shutoff detection, delays and wattage settings. Leave out names.
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what you expected
+      description: Include what started the run and roughly when each thing happened.
+    validations:
+      required: true
+  - type: textarea
+    id: trace
+    attributes:
+      label: Automation trace
+      description: >-
+        Optional. From the automation's Traces, the steps the run took. A downloaded trace file holds entity names, device ids and
+        message texts: replace them before pasting.
+      render: json
