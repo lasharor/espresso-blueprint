@@ -1,6 +1,6 @@
 blueprint:
-  name: ☕ Coffee v1.1 (Schedule-based or Wattage Detection)
-  description: "Advanced coffee machine automation with multiple triggering options: schedule-based, wattage-based heat-up detection, user-defined timing, and manual trigger. Features include notifications, auto-shutoff, and manual shutoff detection. 📅☕⚡"
+  name: ☕ Coffee Machine Automation
+  description: "Switches your coffee machine on from a schedule (after asking on your phone) or, optionally, picks up a switch-on by hand. Waits for the warm-up by time or by power use, sends two messages and switches the machine off. Can also stop when the machine is switched off. 📅☕⚡"
   domain: automation
   homeassistant:
     min_version: 2024.10.0
@@ -15,7 +15,7 @@ blueprint:
           multiple: false
     person_home:
       name: Person Home
-      description: "Select a person entity to check if someone is home before triggering the coffee machine. The automation will only run if this person is 'home'. 🏡"
+      description: "A run only starts while this person is 'home'. This also applies to stopping a run with manual shutoff detection. 🏡"
       selector:
         entity:
           domain:
@@ -23,14 +23,14 @@ blueprint:
           multiple: false
     notification_device:
       name: Notification Device
-      description: "Select the mobile device to receive notifications about the coffee machine status. This should be a device with the Home Assistant companion app installed. 📱"
+      description: "The device with the Home Assistant companion app that gets the messages. They are sent with its notify.mobile_app_<device name> action, using the name the app registered. 📱"
       selector:
         device:
           integration: mobile_app
           multiple: false
     schedule_entity:
       name: Coffee Schedule
-      description: "Select a schedule helper entity that determines when the coffee machine should be triggered. The automation will start when this schedule turns 'on'. 📅"
+      description: "A schedule helper. When it turns on, you are asked whether you want coffee. Without an answer within a minute, the machine is switched on. 📅"
       selector:
         entity:
           domain:
@@ -38,19 +38,19 @@ blueprint:
           multiple: false
     manual_trigger:
       name: Enable Manual Trigger
-      description: "If enabled, the automation can also be triggered when the coffee machine switch is manually turned on. This allows for on-demand use in addition to scheduled use. 🔄"
+      description: "Also start when the coffee machine switch is turned on by hand: the warm-up begins without a question. A switch-on made by an automation does not count. 🔄"
       default: false
       selector:
         boolean: {}
     manual_shutoff_detection:
       name: Enable Manual Shutoff Detection
-      description: "If enabled, the automation will stop when the coffee machine is manually turned off. ⏹️"
+      description: "Stop the run when the coffee machine switch is turned off, by hand or otherwise, while the selected person is home. ⏹️"
       default: false
       selector:
         boolean: {}
     warmup_mode:
       name: Warmup Mode
-      description: Choose between time-based (fixed duration) or wattage-based (monitors power consumption) warmup detection. Wattage-based is more accurate but requires a power monitoring smart plug. ⏱️⚡
+      description: "Time-based waits a fixed time (Warmup Delay). Wattage-based watches the Wattage Sensor and needs a plug or meter that measures the coffee machine. ⏱️⚡"
       default: time
       selector:
         select:
@@ -64,13 +64,13 @@ blueprint:
           custom_value: false
     warmup_delay:
       name: Warmup Delay
-      description: 'For time-based mode: Set the duration to wait for the coffee machine to warm up. This should be long enough for your machine to be ready to brew. ⏱️'
+      description: "Time-based mode: how long to wait for the machine to warm up. ⏱️"
       default: 00:15:00
       selector:
         time: {}
     wattage_sensor:
       name: Wattage Sensor
-      description: 'For wattage-based mode: Select the power sensor entity that monitors your coffee machine''s electricity consumption. This should be a sensor from a smart plug or energy monitor. ⚡'
+      description: "The power sensor of the coffee machine. It must be selected in both modes, but is only read in wattage-based mode. ⚡"
       selector:
         entity:
           domain:
@@ -80,7 +80,7 @@ blueprint:
           multiple: false
     wattage_threshold:
       name: Wattage Threshold
-      description: "For wattage-based mode: Set the power consumption level (in watts) below which the coffee machine is considered warmed up and ready. This is typically when the heating element turns off. 🔋"
+      description: "Wattage-based mode: power (in watts) that separates heating from not heating. A rise above it shows that heating started; the machine counts as warmed up once the power has then stayed below it for the Wattage Duration. 🔋"
       default: 10
       selector:
         number:
@@ -92,7 +92,7 @@ blueprint:
           mode: slider
     wattage_duration:
       name: Wattage Duration
-      description: 'For wattage-based mode: Set how long (in minutes) the power draw must stay *continuously* below the threshold before the machine counts as warmed up. Any reading above the threshold restarts this window, so keep it shorter than the pause between heating pulses of your machine. ⏳'
+      description: "Wattage-based mode: how long (in minutes) the power must stay below the threshold without a break after heating. Keep it shorter than the pause between heating pulses; after 45 minutes the run carries on anyway. If no rise is seen within 5 minutes and the sensor works, the run just waits this long. ⏳"
       default: 5
       selector:
         number:
@@ -103,7 +103,7 @@ blueprint:
           step: 1.0
     first_message:
       name: First Notification Message
-      description: "Customize the message sent when the coffee machine is warmed up and ready to use. 📩"
+      description: "The message sent after the warm-up. 📩"
       default: Your coffee machine is warmed up and ready to brew! ☕
       selector:
         text:
