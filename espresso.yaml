@@ -2,6 +2,8 @@ blueprint:
   name: ☕ Coffee v1.1 (Schedule-based or Wattage Detection)
   description: "Advanced coffee machine automation with multiple triggering options: schedule-based, wattage-based heat-up detection, user-defined timing, and manual trigger. Features include notifications, auto-shutoff, and manual shutoff detection. 📅☕⚡"
   domain: automation
+  homeassistant:
+    min_version: 2024.10.0
   input:
     coffee_switch:
       name: Coffee Machine Switch
@@ -146,22 +148,25 @@ variables:
   final_delay: !input final_delay
   is_time_based: '{{ warmup_mode == ''time'' }}'
   is_wattage_based: '{{ warmup_mode == ''wattage'' }}'
-trigger:
-- platform: state
+  # The companion app registers its notify action under the device's own name
+  # (not a name you gave the device in Home Assistant).
+  notify_action: "notify.mobile_app_{{ device_attr(notification_device, 'name') | slugify }}"
+triggers:
+- trigger: state
   entity_id: !input schedule_entity
   to: 'on'
   id: schedule_trigger
-- platform: state
+- trigger: state
   entity_id: !input coffee_switch
   to: 'on'
   id: manual_trigger
   enabled: !input manual_trigger
-- platform: state
+- trigger: state
   entity_id: !input coffee_switch
   to: 'off'
   id: manual_shutoff
   enabled: !input manual_shutoff_detection
-condition:
+conditions:
 - condition: state
   entity_id: !input person_home
   state: home
@@ -175,7 +180,7 @@ condition:
       id: manual_trigger
   - condition: template
     value_template: '{{ trigger.to_state.context.parent_id is none }}'
-action:
+actions:
 - choose:
   - conditions:
     - condition: trigger
@@ -187,22 +192,21 @@ action:
     - condition: trigger
       id: schedule_trigger
     sequence:
-    - device_id: !input notification_device
-      domain: mobile_app
-      type: notify
-      message: Do you want coffee? ☕
+    - action: "{{ notify_action }}"
       data:
-        actions:
-        - action: 'NO'
-          title: 'No'
-        - action: 'YES'
-          title: 'Yes'
-        - action: IN_15
-          title: In 15 minutes
-        - action: IN_30
-          title: In 30 minutes
+        message: Do you want coffee? ☕
+        data:
+          actions:
+          - action: 'NO'
+            title: 'No'
+          - action: 'YES'
+            title: 'Yes'
+          - action: IN_15
+            title: In 15 minutes
+          - action: IN_30
+            title: In 30 minutes
     - wait_for_trigger:
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
       timeout: 00:01:00
       continue_on_timeout: true
@@ -223,11 +227,11 @@ action:
         sequence:
         - delay: 00:30:00
       default:
-        - service: switch.turn_on
+        - action: switch.turn_on
           target:
             entity_id: !input coffee_switch
   default:
-    - service: switch.turn_on
+    - action: switch.turn_on
       target:
         entity_id: !input coffee_switch
 - choose:
@@ -251,7 +255,7 @@ action:
     # 3. If the sensor never produced a usable value, say so and switch the
     #    machine off instead of announcing coffee that was never detected.
     - wait_for_trigger:
-      - platform: numeric_state
+      - trigger: numeric_state
         entity_id: !input wattage_sensor
         above: !input wattage_threshold
       timeout: 00:05:00
@@ -263,7 +267,7 @@ action:
           value_template: '{{ wait.trigger is not none }}'
         sequence:
         - wait_for_trigger:
-          - platform: numeric_state
+          - trigger: numeric_state
             entity_id: !input wattage_sensor
             below: !input wattage_threshold
             for:
@@ -278,11 +282,10 @@ action:
         - condition: template
           value_template: '{{ states(wattage_sensor) in [''unavailable'', ''unknown''] }}'
         sequence:
-        - device_id: !input notification_device
-          domain: mobile_app
-          type: notify
-          message: ⚠️ Could not read the coffee machine power sensor, so the machine was switched off.
-        - service: switch.turn_off
+        - action: "{{ notify_action }}"
+          data:
+            message: ⚠️ Could not read the coffee machine power sensor, so the machine was switched off.
+        - action: switch.turn_off
           target:
             entity_id: !input coffee_switch
         - stop: Power sensor never reported a value
@@ -293,17 +296,15 @@ action:
           minutes: !input wattage_duration
   default:
   - delay: !input warmup_delay
-- device_id: !input notification_device
-  domain: mobile_app
-  type: notify
-  message: !input first_message
+- action: "{{ notify_action }}"
+  data:
+    message: !input first_message
 - delay: !input second_delay
-- device_id: !input notification_device
-  domain: mobile_app
-  type: notify
-  message: !input second_message
+- action: "{{ notify_action }}"
+  data:
+    message: !input second_message
 - delay: !input final_delay
-- service: switch.turn_off
+- action: switch.turn_off
   target:
     entity_id: !input coffee_switch
 mode: restart
