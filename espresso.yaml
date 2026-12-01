@@ -226,10 +226,10 @@ actions:
           value_template: '{{ wait.trigger.event.data.action == ''IN_30'' if wait.trigger else false }}'
         sequence:
         - delay: 00:30:00
-      default:
-        - action: switch.turn_on
-          target:
-            entity_id: !input coffee_switch
+    # Every answer but "No" (also no answer at all) ends here, after the wait if one was asked for.
+    - action: switch.turn_on
+      target:
+        entity_id: !input coffee_switch
   default:
     - action: switch.turn_on
       target:

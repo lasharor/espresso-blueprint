@@ -79,7 +79,7 @@ Create an automation from the blueprint, fill in the options below and save it.
   | **Yes** | The machine is switched on. |
   | No answer within a minute | The machine is switched on. |
   | **No** | The run stops. |
-  | **In 15 minutes** / **In 30 minutes** | **Known issue:** the automation waits and carries on with the warm-up and messages, but does **not** switch the machine on. |
+  | **In 15 minutes** / **In 30 minutes** | The automation waits that long, then switches the machine on. It does not check again whether the person is still home. |
 
 - **By hand** (with **Enable Manual Trigger** on): turning the switch on yourself starts the warm-up straight away, without a question. A switch-on made by an automation does not count.
 
