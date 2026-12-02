@@ -38,7 +38,7 @@ blueprint:
           multiple: false
     manual_trigger:
       name: Enable Manual Trigger
-      description: "Also start when the coffee machine switch is turned on by hand: the warm-up begins without a question. A switch-on made by an automation does not count. 🔄"
+      description: "Also start when the coffee machine switch is turned on by hand: the warm-up begins without a question. Only a change from off to on counts: a switch coming back from unavailable or unknown, and a switch-on made by an automation, do not. 🔄"
       default: false
       selector:
         boolean: {}
@@ -158,6 +158,9 @@ triggers:
   id: schedule_trigger
 - trigger: state
   entity_id: !input coffee_switch
+  # Only a real change from off to on. unavailable/unknown -> on (a plug
+  # reconnecting, Home Assistant restarting) is not a switch-on by hand.
+  from: 'off'
   to: 'on'
   id: manual_trigger
   enabled: !input manual_trigger
