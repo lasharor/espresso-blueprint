@@ -81,7 +81,7 @@ Create an automation from the blueprint, fill in the options below and save it.
   | **No** | The run stops. |
   | **In 15 minutes** / **In 30 minutes** | The automation waits that long, then switches the machine on. It does not check again whether the person is still home. |
 
-- **By hand** (with **Enable Manual Trigger** on): turning the switch on yourself starts the warm-up straight away, without a question. A switch-on made by an automation does not count.
+- **By hand** (with **Enable Manual Trigger** on): turning the switch on yourself starts the warm-up straight away, without a question. Only a change from off to on counts: a switch coming back from `unavailable` or `unknown` (a plug reconnecting, a Home Assistant restart) and a switch-on made by an automation do not.
 
 Both ways need the selected person to be home. A new start while a run is active begins the run again.
 
@@ -116,7 +116,7 @@ The automation's **Traces** show which trigger started a run and where it stoppe
 ### The machine turns back on
 
 - Re-import the blueprint (see [Updating](#updating)). Older versions could start again after switching the machine off.
-- With **Enable Manual Trigger** on, anyone or anything that turns the switch on starts a run, including the button on the plug. Turn the option off if you do not want that.
+- With **Enable Manual Trigger** on, anyone or anything that turns the switch from off to on starts a run, including the button on the plug. Turn the option off if you do not want that.
 - Check the schedule for a second block, and the switch's history for another automation that turns it on.
 
 ### I switched the machine off, but messages still arrive
