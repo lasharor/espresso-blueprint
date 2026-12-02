@@ -168,6 +168,28 @@ async def test_switch_off_stops_the_run_when_detection_is_on(coffee):
     assert coffee.texts == [ASK]
 
 
+async def test_switch_off_stops_the_run_when_the_person_has_left(coffee):
+    await coffee.start(manual_shutoff_detection=True)
+    await coffee.schedule()
+    await coffee.answer("YES")
+    await coffee.until(2 * MIN)
+    await coffee._set("person.test", "not_home")
+    await coffee.until(5 * MIN)
+    await coffee.by_hand("off")
+    await coffee.until(60 * MIN)
+    assert coffee.switched == [(0, "on")]
+    assert coffee.texts == [ASK]
+
+
+async def test_a_run_still_needs_the_person_home_with_detection_on(coffee):
+    await coffee.start(person="not_home", manual_trigger=True, manual_shutoff_detection=True)
+    await coffee.schedule()
+    await coffee.by_hand("on")
+    await coffee.until(45 * MIN)
+    assert coffee.switched == []
+    assert coffee.messages == []
+
+
 async def test_switch_off_does_not_stop_the_run_when_detection_is_off(coffee):
     await coffee.start()
     await coffee.schedule()
