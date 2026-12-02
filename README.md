@@ -19,7 +19,7 @@ This Home Assistant blueprint automates your coffee machine with a schedule help
 - A smart switch (an entity in the `switch` domain) that controls your coffee machine
 - A `person` entity
 - A phone or tablet with the Home Assistant companion app, with notifications allowed
-- A power sensor (a `sensor` entity with device class `power`). The blueprint asks for one **even in time-based mode**, where it is not read. Wattage-based mode needs one that measures the coffee machine, for example from a power monitoring plug.
+- Wattage-based mode only: a power sensor (a `sensor` entity with device class `power`) that measures the coffee machine, for example from a power monitoring plug. Time-based mode does not need one; leave **Wattage Sensor** empty.
 
 ## Setup
 
@@ -60,7 +60,7 @@ Create an automation from the blueprint, fill in the options below and save it.
 | **Enable Manual Shutoff Detection** | off | Stop the run when the switch is turned off, whether the person is home or not. |
 | **Warmup Mode** | Time-based | **Time-based** waits a fixed time. **Wattage-based** watches the power sensor. |
 | **Warmup Delay** | 00:15:00 | Time-based mode: how long the machine warms up. |
-| **Wattage Sensor** | required | Wattage-based mode: the power sensor of the machine. |
+| **Wattage Sensor** | empty | Wattage-based mode: the power sensor of the machine. Leave empty in time-based mode. |
 | **Wattage Threshold** | 10 W | Wattage-based mode: below this the machine counts as no longer heating. |
 | **Wattage Duration** | 5 minutes | Wattage-based mode: how long the power must stay below the threshold, without a break. |
 | **First Notification Message** | Your coffee machine is warmed up and ready to brew! ☕ | Sent after the warm-up. |
@@ -88,7 +88,7 @@ Both ways need the selected person to be home. Stopping a run with **Enable Manu
 ### Warm-up
 
 - **Time-based:** waits for the **Warmup Delay**.
-- **Wattage-based:**
+- **Wattage-based:** without a **Wattage Sensor** you get a warning, the machine is switched off and the run stops. Otherwise:
   1. If the power is already above the **Wattage Threshold**, the machine counts as heating and this step is skipped. Otherwise it waits up to 5 minutes for the power to rise above the threshold, which shows that the machine is heating.
   2. If it did, waits for the power to stay below the threshold for the **Wattage Duration**. After 45 minutes it stops waiting and carries on.
   3. If no rise was seen and the sensor reads `unavailable` or `unknown`, you get a warning, the machine is switched off and the run stops.
