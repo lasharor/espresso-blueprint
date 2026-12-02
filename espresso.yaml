@@ -206,10 +206,14 @@ actions:
     # question of this one) is never taken as the answer.
     - variables:
         answer_key: "{{ this.entity_id | slugify }}_{{ now().timestamp() | int }}"
+        # One tag per automation: a new question replaces an older one that is
+        # still on the phone.
+        question_tag: "coffee_question_{{ this.entity_id | slugify }}"
     - action: "{{ notify_action }}"
       data:
         message: Do you want coffee? ☕
         data:
+          tag: "{{ question_tag }}"
           actions:
           - action: "NO_{{ answer_key }}"
             title: 'No'
@@ -242,6 +246,13 @@ actions:
         id: answer_in_30
       timeout: 00:01:00
       continue_on_timeout: true
+    # The question is over, whatever the outcome: take it off the phone so its
+    # dead buttons are not left behind.
+    - action: "{{ notify_action }}"
+      data:
+        message: clear_notification
+        data:
+          tag: "{{ question_tag }}"
     - choose:
       - conditions:
         - condition: template
