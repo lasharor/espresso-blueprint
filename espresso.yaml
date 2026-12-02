@@ -253,11 +253,29 @@ actions:
           value_template: '{{ wait.trigger.id == ''answer_in_15'' if wait.trigger else false }}'
         sequence:
         - delay: 00:15:00
+        # Whoever asked for later may have left since: do not switch on an empty house.
+        - if:
+          - condition: not
+            conditions:
+            - condition: state
+              entity_id: !input person_home
+              state: home
+          then:
+          - stop: Person left during the wait, so the machine stays off
       - conditions:
         - condition: template
           value_template: '{{ wait.trigger.id == ''answer_in_30'' if wait.trigger else false }}'
         sequence:
         - delay: 00:30:00
+        # Whoever asked for later may have left since: do not switch on an empty house.
+        - if:
+          - condition: not
+            conditions:
+            - condition: state
+              entity_id: !input person_home
+              state: home
+          then:
+          - stop: Person left during the wait, so the machine stays off
     # Every answer but "No" (also no answer at all) ends here, after the wait if one was asked for.
     - action: switch.turn_on
       target:
