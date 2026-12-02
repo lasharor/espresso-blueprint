@@ -84,6 +84,18 @@ async def test_later_switches_on_after_the_wait(coffee, action, minutes):
 
 
 @pytest.mark.parametrize(("action", "minutes"), [("IN_15", 15), ("IN_30", 30)])
+async def test_later_does_not_switch_on_when_the_person_has_left(coffee, action, minutes):
+    await coffee.start()
+    await coffee.schedule()
+    await coffee.answer(action)
+    await coffee.until(5 * MIN)
+    await coffee._set("person.test", "not_home")
+    await coffee.until(120 * MIN)
+    assert coffee.switched == []
+    assert coffee.texts == [ASK]
+
+
+@pytest.mark.parametrize(("action", "minutes"), [("IN_15", 15), ("IN_30", 30)])
 async def test_later_waits_before_the_warm_up(coffee, action, minutes):
     await coffee.start()
     await coffee.schedule()

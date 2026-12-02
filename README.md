@@ -79,7 +79,7 @@ Create an automation from the blueprint, fill in the options below and save it.
   | **Yes** | The machine is switched on. |
   | No answer within a minute | The machine is switched on. |
   | **No** | The run stops. |
-  | **In 15 minutes** / **In 30 minutes** | The automation waits that long, then switches the machine on. It does not check again whether the person is still home. |
+  | **In 15 minutes** / **In 30 minutes** | The automation waits that long, then switches the machine on if the selected person is still home. If they have left, the run stops and the machine stays off. |
 
 - **By hand** (with **Enable Manual Trigger** on): turning the switch on yourself starts the warm-up straight away, without a question. Only a change from off to on counts: a switch coming back from `unavailable` or `unknown` (a plug reconnecting, a Home Assistant restart) and a switch-on made by an automation do not.
 
