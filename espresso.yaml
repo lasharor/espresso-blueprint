@@ -15,7 +15,7 @@ blueprint:
           multiple: false
     person_home:
       name: Person Home
-      description: "A run only starts while this person is 'home'. This also applies to stopping a run with manual shutoff detection. 🏡"
+      description: "A run only starts while this person is 'home'. Stopping a run with manual shutoff detection works whether the person is home or not. 🏡"
       selector:
         entity:
           domain:
@@ -44,7 +44,7 @@ blueprint:
         boolean: {}
     manual_shutoff_detection:
       name: Enable Manual Shutoff Detection
-      description: "Stop the run when the coffee machine switch is turned off, by hand or otherwise, while the selected person is home. ⏹️"
+      description: "Stop the run when the coffee machine switch is turned off, by hand or otherwise, whether the selected person is home or not. ⏹️"
       default: false
       selector:
         boolean: {}
@@ -170,9 +170,14 @@ triggers:
   id: manual_shutoff
   enabled: !input manual_shutoff_detection
 conditions:
-- condition: state
-  entity_id: !input person_home
-  state: home
+# The person must be home to start a run. Stopping one does not need that.
+- condition: or
+  conditions:
+  - condition: trigger
+    id: manual_shutoff
+  - condition: state
+    entity_id: !input person_home
+    state: home
 # Ignore switch-on events caused by this automation's own switch.turn_on
 # (service calls made by an automation carry a parent context id).
 - condition: or

@@ -57,7 +57,7 @@ Create an automation from the blueprint, fill in the options below and save it.
 | **Notification Device** | required | The companion app device that gets the messages. |
 | **Coffee Schedule** | required | The schedule helper from step 1. |
 | **Enable Manual Trigger** | off | Also start when the switch is turned on by hand. |
-| **Enable Manual Shutoff Detection** | off | Stop the run when the switch is turned off. |
+| **Enable Manual Shutoff Detection** | off | Stop the run when the switch is turned off, whether the person is home or not. |
 | **Warmup Mode** | Time-based | **Time-based** waits a fixed time. **Wattage-based** watches the power sensor. |
 | **Warmup Delay** | 00:15:00 | Time-based mode: how long the machine warms up. |
 | **Wattage Sensor** | required | Wattage-based mode: the power sensor of the machine. |
@@ -83,7 +83,7 @@ Create an automation from the blueprint, fill in the options below and save it.
 
 - **By hand** (with **Enable Manual Trigger** on): turning the switch on yourself starts the warm-up straight away, without a question. Only a change from off to on counts: a switch coming back from `unavailable` or `unknown` (a plug reconnecting, a Home Assistant restart) and a switch-on made by an automation do not.
 
-Both ways need the selected person to be home. A new start while a run is active begins the run again.
+Both ways need the selected person to be home. Stopping a run with **Enable Manual Shutoff Detection** does not. A new start while a run is active begins the run again.
 
 ### Warm-up
 
@@ -121,7 +121,7 @@ The automation's **Traces** show which trigger started a run and where it stoppe
 
 ### I switched the machine off, but messages still arrive
 
-Turn on **Enable Manual Shutoff Detection**. It only stops the run while the selected person is home.
+Turn on **Enable Manual Shutoff Detection**. It stops the run whether the selected person is home or not.
 
 ### Notifications are missing
 
