@@ -35,6 +35,7 @@ class Coffee:
         self.freezer = freezer
         self.switched = []  # (second, "on" or "off"): what the automation did to the switch
         self._messages = []  # (second, text)
+        self.cleared = []  # (second, tag): questions taken off the phone again
         self._read = 0
 
     async def start(self, power="0", person="home", **inputs):
@@ -119,7 +120,10 @@ class Coffee:
         for _ in range(40):
             await asyncio.sleep(0)
         for call in self.push.mock_calls[self._read :]:
-            self._messages.append((self.now, call[2]["message"]))
+            if call[2]["message"] == "clear_notification":
+                self.cleared.append((self.now, call[2]["data"]["tag"]))
+            else:
+                self._messages.append((self.now, call[2]["message"]))
         self._read = len(self.push.mock_calls)
 
     async def until(self, second):

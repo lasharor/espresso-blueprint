@@ -57,6 +57,41 @@ async def test_no_stops_the_run(coffee):
     assert coffee.texts == [ASK]
 
 
+def question_tag(coffee):
+    asked = [c[2]["data"]["tag"] for c in coffee.push.mock_calls if c[2]["message"] == ASK]
+    assert asked, "the question carries no tag"
+    return asked[-1]
+
+
+@pytest.mark.parametrize("action", ["YES", "NO", "IN_15", "IN_30"])
+async def test_the_question_is_cleared_when_it_is_answered(coffee, action):
+    await coffee.start()
+    await coffee.schedule()
+    await coffee.until(10)
+    await coffee.answer(action)
+    assert coffee.cleared == [(10, question_tag(coffee))]
+
+
+async def test_the_question_is_cleared_when_nobody_answers(coffee):
+    await coffee.start()
+    await coffee.schedule()
+    await coffee.until(30)
+    assert coffee.cleared == []
+    await coffee.until(2 * MIN)
+    assert coffee.cleared == [(60, question_tag(coffee))]
+    assert coffee.switched[0] == (60, "on")
+
+
+async def test_clearing_the_question_does_not_delay_the_run(coffee):
+    await coffee.start()
+    await coffee.schedule()
+    await coffee.answer("YES")
+    await coffee.until(120 * MIN)
+    switched, messages = full_run(0)
+    assert coffee.switched == switched
+    assert coffee.messages == [(0, ASK), *messages]
+
+
 @pytest.mark.parametrize("action", ["YES", "NO", "IN_15", "IN_30", "UNRELATED"])
 async def test_buttons_of_other_notifications_are_not_the_answer(coffee, action):
     await coffee.start()
