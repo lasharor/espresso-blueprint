@@ -57,6 +57,26 @@ async def test_no_stops_the_run(coffee):
     assert coffee.texts == [ASK]
 
 
+async def test_no_question_when_the_machine_is_already_on(coffee):
+    await coffee.start()
+    await coffee.by_hand("on")
+    await coffee.schedule()
+    await coffee.until(60 * MIN)
+    assert coffee.switched == [(35 * MIN, "off")]
+    assert coffee.messages == [(15 * MIN, READY), (30 * MIN, SOON)]
+    assert coffee.cleared == []
+
+
+async def test_no_question_when_the_machine_is_already_on_in_wattage_mode(coffee):
+    await coffee.start(**WATTAGE)
+    await coffee.by_hand("on")
+    await coffee.schedule()
+    await coffee.until(60 * MIN)
+    assert ASK not in coffee.texts
+    assert coffee.switched == [(10 * MIN + 20 * MIN, "off")]
+    assert coffee.messages[0] == (10 * MIN, READY)
+
+
 def question_tag(coffee):
     asked = [c[2]["data"]["tag"] for c in coffee.push.mock_calls if c[2]["message"] == ASK]
     assert asked, "the question carries no tag"
