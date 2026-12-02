@@ -195,38 +195,61 @@ actions:
     - condition: trigger
       id: schedule_trigger
     sequence:
+    # The buttons carry ids that belong to this run alone, so a button on
+    # another notification (or another automation's coffee question, or an old
+    # question of this one) is never taken as the answer.
+    - variables:
+        answer_key: "{{ this.entity_id | slugify }}_{{ now().timestamp() | int }}"
     - action: "{{ notify_action }}"
       data:
         message: Do you want coffee? ☕
         data:
           actions:
-          - action: 'NO'
+          - action: "NO_{{ answer_key }}"
             title: 'No'
-          - action: 'YES'
+          - action: "YES_{{ answer_key }}"
             title: 'Yes'
-          - action: IN_15
+          - action: "IN_15_{{ answer_key }}"
             title: In 15 minutes
-          - action: IN_30
+          - action: "IN_30_{{ answer_key }}"
             title: In 30 minutes
     - wait_for_trigger:
       - trigger: event
         event_type: mobile_app_notification_action
+        event_data:
+          action: "NO_{{ answer_key }}"
+        id: answer_no
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "YES_{{ answer_key }}"
+        id: answer_yes
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "IN_15_{{ answer_key }}"
+        id: answer_in_15
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "IN_30_{{ answer_key }}"
+        id: answer_in_30
       timeout: 00:01:00
       continue_on_timeout: true
     - choose:
       - conditions:
         - condition: template
-          value_template: '{{ wait.trigger.event.data.action == ''NO'' if wait.trigger else false }}'
+          value_template: '{{ wait.trigger.id == ''answer_no'' if wait.trigger else false }}'
         sequence:
         - stop: User declined coffee
       - conditions:
         - condition: template
-          value_template: '{{ wait.trigger.event.data.action == ''IN_15'' if wait.trigger else false }}'
+          value_template: '{{ wait.trigger.id == ''answer_in_15'' if wait.trigger else false }}'
         sequence:
         - delay: 00:15:00
       - conditions:
         - condition: template
-          value_template: '{{ wait.trigger.event.data.action == ''IN_30'' if wait.trigger else false }}'
+          value_template: '{{ wait.trigger.id == ''answer_in_30'' if wait.trigger else false }}'
         sequence:
         - delay: 00:30:00
     # Every answer but "No" (also no answer at all) ends here, after the wait if one was asked for.

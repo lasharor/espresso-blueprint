@@ -72,7 +72,7 @@ Create an automation from the blueprint, fill in the options below and save it.
 
 ### Start
 
-- **By schedule:** your phone asks "Do you want coffee? ☕" and the automation waits one minute for an answer.
+- **By schedule:** your phone asks "Do you want coffee? ☕" and the automation waits one minute for an answer. The buttons carry ids that belong to that question alone, so a button on another notification, or on an older question, is not taken as the answer.
 
   | Answer | Result |
   | --- | --- |

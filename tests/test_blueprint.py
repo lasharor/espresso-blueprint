@@ -56,6 +56,18 @@ async def test_no_stops_the_run(coffee):
     assert coffee.texts == [ASK]
 
 
+@pytest.mark.parametrize("action", ["YES", "NO", "IN_15", "IN_30", "UNRELATED"])
+async def test_buttons_of_other_notifications_are_not_the_answer(coffee, action):
+    await coffee.start()
+    await coffee.schedule()
+    await coffee.press(action)
+    await coffee.press(f"{action}_other_automation_1")
+    await coffee.until(30)
+    assert coffee.switched == []
+    await coffee.until(70)
+    assert coffee.switched == [(60, "on")]
+
+
 @pytest.mark.xfail(strict=False, reason="the machine is only switched on after the wait once pull request #7 is merged")
 @pytest.mark.parametrize(("action", "minutes"), [("IN_15", 15), ("IN_30", 30)])
 async def test_later_switches_on_after_the_wait(coffee, action, minutes):

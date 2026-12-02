@@ -137,7 +137,19 @@ class Coffee:
         await self._set(SCHEDULE, "on")
 
     async def answer(self, action):
-        self.hass.bus.async_fire("mobile_app_notification_action", {"action": action})
+        """Press a button of the latest question: YES, NO, IN_15 or IN_30."""
+        ids = [
+            button["action"]
+            for call in self.push.mock_calls
+            for button in call[2].get("data", {}).get("actions", [])
+            if button["action"].startswith(action + "_")
+        ]
+        assert ids, f"no {action} button was sent"
+        await self.press(ids[-1])
+
+    async def press(self, action_id):
+        """Fire a notification action with exactly this id."""
+        self.hass.bus.async_fire("mobile_app_notification_action", {"action": action_id})
         await self._settle()
 
     async def by_hand(self, value):
