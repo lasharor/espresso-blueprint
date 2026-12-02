@@ -115,6 +115,28 @@ async def test_switch_on_by_hand_is_ignored_when_the_option_is_off(coffee):
     assert coffee.messages == []
 
 
+@pytest.mark.parametrize("before", ["unavailable", "unknown"])
+async def test_switch_coming_back_is_not_a_switch_on_by_hand(coffee, before):
+    await coffee.start(manual_trigger=True)
+    await coffee.by_hand(before)
+    await coffee.by_hand("on")
+    await coffee.until(45 * MIN)
+    assert coffee.switched == []
+    assert coffee.messages == []
+
+
+async def test_switch_coming_back_during_a_run_does_not_restart_it(coffee):
+    await coffee.start(manual_trigger=True)
+    await coffee.by_hand("on")
+    await coffee.until(5 * MIN)
+    await coffee.by_hand("unavailable")
+    await coffee.by_hand("on")
+    await coffee.until(45 * MIN)
+    switched, messages = full_run(0)
+    assert coffee.switched == switched
+    assert coffee.messages == messages
+
+
 async def test_switch_on_by_another_automation_is_ignored(coffee):
     await coffee.start(manual_trigger=True)
     await coffee.by_another_automation("on")
