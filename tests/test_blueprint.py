@@ -8,6 +8,7 @@ ASK = "Do you want coffee? ☕"
 READY = "Your coffee machine is warmed up and ready to brew! ☕"
 SOON = "Your coffee machine will turn off soon! Last chance for coffee! ☕📴"
 NO_SENSOR = "⚠️ Could not read the coffee machine power sensor, so the machine was switched off."
+NO_SENSOR_CHOSEN = "⚠️ Wattage-based warm-up needs a power sensor, but none is selected, so the machine was switched off."
 WATTAGE = {"warmup_mode": "wattage", "wattage_threshold": 10, "wattage_duration": 5}
 
 
@@ -237,6 +238,24 @@ async def test_wattage_is_ready_after_the_power_stays_low(coffee):
     assert coffee.texts == [ASK]
     await coffee.until(15 * MIN)
     assert coffee.messages[-1] == (15 * MIN, READY)
+
+
+async def test_time_warm_up_works_without_a_power_sensor(coffee):
+    await coffee.start(wattage_sensor=[], manual_trigger=True)
+    await coffee.by_hand("on")
+    await coffee.until(45 * MIN)
+    switched, messages = full_run(0)
+    assert coffee.switched == switched
+    assert coffee.messages == messages
+
+
+async def test_wattage_without_a_power_sensor_switches_off(coffee):
+    await coffee.start(wattage_sensor=[], warmup_mode="wattage")
+    await coffee.schedule()
+    await coffee.answer("YES")
+    await coffee.until(45 * MIN)
+    assert coffee.switched == [(0, "on"), (0, "off")]
+    assert coffee.messages[-1][1] == NO_SENSOR_CHOSEN
 
 
 async def test_wattage_a_machine_that_is_already_heating_is_waited_for(coffee):

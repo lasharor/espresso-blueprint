@@ -70,7 +70,8 @@ blueprint:
         time: {}
     wattage_sensor:
       name: Wattage Sensor
-      description: "The power sensor of the coffee machine. It must be selected in both modes, but is only read in wattage-based mode. ⚡"
+      description: "The power sensor of the coffee machine. Only needed, and only read, in wattage-based mode; leave it empty in time-based mode. ⚡"
+      default: []
       selector:
         entity:
           domain:
@@ -288,6 +289,19 @@ actions:
     #    machine has settled).
     # 3. If the sensor never produced a usable value, say so and switch the
     #    machine off instead of announcing coffee that was never detected.
+    # No sensor chosen: nothing to watch, so say so and switch off instead of
+    # waiting for readings that never come.
+    - if:
+      - condition: template
+        value_template: '{{ not wattage_sensor }}'
+      then:
+      - action: "{{ notify_action }}"
+        data:
+          message: ⚠️ Wattage-based warm-up needs a power sensor, but none is selected, so the machine was switched off.
+      - action: switch.turn_off
+        target:
+          entity_id: !input coffee_switch
+      - stop: No power sensor selected for wattage-based mode
     - variables:
         already_heating: "{{ states(wattage_sensor) | float(0) > wattage_threshold | float(0) }}"
     - if:
