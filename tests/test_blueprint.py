@@ -217,6 +217,23 @@ async def test_wattage_is_ready_after_the_power_stays_low(coffee):
     assert coffee.messages[-1] == (15 * MIN, READY)
 
 
+async def test_wattage_a_machine_that_is_already_heating_is_waited_for(coffee):
+    await started_on_wattage(coffee, power="1200")
+    await coffee.until(12 * MIN)
+    assert coffee.texts == [ASK]
+    await coffee.power("2")
+    await coffee.until(17 * MIN - 5)
+    assert coffee.texts == [ASK]
+    await coffee.until(17 * MIN)
+    assert coffee.messages[-1] == (17 * MIN, READY)
+
+
+async def test_wattage_a_machine_that_stays_hot_stops_waiting_after_45_minutes(coffee):
+    await started_on_wattage(coffee, power="1200")
+    await coffee.until(46 * MIN)
+    assert coffee.messages[-1] == (45 * MIN, READY)
+
+
 async def test_wattage_a_new_heating_pulse_restarts_the_wait(coffee):
     await started_on_wattage(coffee)
     await coffee.until(30)

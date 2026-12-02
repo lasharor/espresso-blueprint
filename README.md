@@ -89,7 +89,7 @@ Both ways need the selected person to be home. A new start while a run is active
 
 - **Time-based:** waits for the **Warmup Delay**.
 - **Wattage-based:**
-  1. Waits up to 5 minutes for the power to rise above the **Wattage Threshold**, which shows that the machine is heating.
+  1. If the power is already above the **Wattage Threshold**, the machine counts as heating and this step is skipped. Otherwise it waits up to 5 minutes for the power to rise above the threshold, which shows that the machine is heating.
   2. If it did, waits for the power to stay below the threshold for the **Wattage Duration**. After 45 minutes it stops waiting and carries on.
   3. If no rise was seen and the sensor reads `unavailable` or `unknown`, you get a warning, the machine is switched off and the run stops.
   4. If no rise was seen but the sensor works, it waits for the **Wattage Duration** and carries on.

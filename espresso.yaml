@@ -274,23 +274,35 @@ actions:
     #
     # 1. Wait for the machine to actually start heating. This automation calls
     #    switch.turn_on itself, and a power plug still reports its idle 0 W at
-    #    that instant, so a single reading taken here proves nothing.
+    #    that instant, so a single reading taken here proves nothing. A machine
+    #    that already draws more than wattage_threshold is heating: a
+    #    numeric_state trigger fires only on a crossing and would never see it,
+    #    so that case skips the wait.
     # 2. Wait for the draw to stay below wattage_threshold for
     #    wattage_duration (the heating element has switched off and the
     #    machine has settled).
     # 3. If the sensor never produced a usable value, say so and switch the
     #    machine off instead of announcing coffee that was never detected.
-    - wait_for_trigger:
-      - trigger: numeric_state
-        entity_id: !input wattage_sensor
-        above: !input wattage_threshold
-      timeout: 00:05:00
-      continue_on_timeout: true
+    - variables:
+        already_heating: "{{ states(wattage_sensor) | float(0) > wattage_threshold | float(0) }}"
+    - if:
+      - condition: template
+        value_template: '{{ not already_heating }}'
+      then:
+      - wait_for_trigger:
+        - trigger: numeric_state
+          entity_id: !input wattage_sensor
+          above: !input wattage_threshold
+        timeout: 00:05:00
+        continue_on_timeout: true
+    - variables:
+        # Not "wait" when the first wait was skipped: it may still hold the answer to the question.
+        heating_seen: "{{ already_heating or wait.trigger is not none }}"
     - choose:
       # Heating started, so wait for it to end.
       - conditions:
         - condition: template
-          value_template: '{{ wait.trigger is not none }}'
+          value_template: '{{ heating_seen }}'
         sequence:
         - wait_for_trigger:
           - trigger: numeric_state
